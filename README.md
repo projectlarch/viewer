@@ -1,0 +1,31 @@
+# Viewer
+
+A minimal photo viewer and video player for GNOME on Larch OS (GTK 4, libadwaita).
+
+* Opened from the launcher, it shows the first photo or video in the Pictures folder
+  (top level only, by name). Files opened from the file manager each get a window.
+* The controls over the content hide after 2.5 seconds without mouse movement.
+  **Videos:** back 10 s, play/pause, forward 10 s. **Photos:** rotate left, rotate right, crop,
+  and Save As once there is something to save. The original changes only if you save over it.
+* Keys: Space, Left, Right (videos); Ctrl+R, Ctrl+Shift+R, Ctrl+S (photos);
+  Enter, Escape (crop); Ctrl+O, Ctrl+W.
+
+Saved copies do not keep the photo's metadata (EXIF).
+
+## Requirements
+
+Python 3 with PyGObject, GTK 4 with its GStreamer media backend, libadwaita, and glycin 2
+(`Gly`, `GlyGtk4`). Larch OS has all of them.
+
+## Run
+
+```sh
+python3 -m larch_viewer FILE   # from the checkout
+./install.sh                   # app grid entry + ~/.local/bin/larch-viewer
+./install.sh --uninstall
+```
+
+## AppImage
+
+`packaging/build-appimage.sh` writes `dist/Viewer-<version>-x86_64.AppImage`. It contains only
+Viewer and uses the system's libraries (see Requirements), so it is meant for Larch OS.

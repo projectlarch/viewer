@@ -1,0 +1,11 @@
+#!/bin/sh
+HERE=$(dirname "$(readlink -f "$0")")
+exec python3 -I -c '
+import sys
+sys.path.insert(0, sys.argv.pop(1))
+try:
+    from larch_viewer.app import main
+except (ImportError, ValueError) as error:
+    sys.exit(f"Viewer needs PyGObject, GTK 4, libadwaita and glycin 2 on the system: {error}")
+sys.exit(main())
+' "$HERE/usr/lib/larch-viewer" "$@"

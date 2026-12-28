@@ -1,0 +1,62 @@
+name: AppImage
+
+# Builds the AppImage on every push to main and every pull request (kept as a workflow artifact),
+# and attaches it to the release when one is published.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: appimage-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check that the release tag matches the app's version
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version=$(sed -n 's/^VERSION = "\(.*\)"$/\1/p' larch_viewer/__init__.py)
+          [ "${TAG#v}" = "$version" ] || { echo "::error::tag $TAG, but VERSION is $version"; exit 1; }
+
+      - name: Check the Python syntax
+        run: python3 -m compileall -q larch_viewer
+
+      - name: Build the AppImage
+        run: packaging/build-appimage.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AppImage-x86_64
+          path: dist
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.event_name == 'release'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: AppImage-x86_64
+          path: dist
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" dist/*.AppImage dist/SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"
