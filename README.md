@@ -29,3 +29,7 @@ python3 -m larch_viewer FILE   # from the checkout
 
 `packaging/build-appimage.sh` writes `dist/Viewer-<version>-x86_64.AppImage`. It contains only
 Viewer and uses the system's libraries (see Requirements), so it is meant for Larch OS.
+
+## License
+
+[MIT](LICENSE)

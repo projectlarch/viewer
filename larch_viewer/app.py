@@ -90,6 +90,8 @@ class ViewerApplication(Adw.Application):
             developer_name="Project Larch",
             version=VERSION,
             comments="View photos and play videos",
+            license_type=Gtk.License.MIT_X11,
+            website="https://github.com/projectlarch/viewer",
         ).present(self.get_active_window())
 
 
