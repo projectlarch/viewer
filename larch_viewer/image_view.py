@@ -72,6 +72,7 @@ class ImageView(Gtk.Widget):
         self.texture = None
         self.crop = None
         self.turns = 0
+        self.saved_turns = 0  # how many of them the file already has
         self.selection = None  # x0, y0, x1, y1 in 0..1 of the displayed image
         self._drag = None
 
@@ -89,7 +90,7 @@ class ImageView(Gtk.Widget):
         """Show a new image, without edits."""
         self.texture = texture
         self.crop = (0, 0, texture.get_width(), texture.get_height()) if texture else None
-        self.turns = 0
+        self.turns = self.saved_turns = 0
         self.stop_crop()
         self.emit("edited")
 
@@ -101,12 +102,17 @@ class ImageView(Gtk.Widget):
     @property
     def is_edited(self):
         return self.texture is not None and (
-            self.turns != 0
+            self.turns != self.saved_turns
             or self.crop != (0, 0, self.texture.get_width(), self.texture.get_height()))
 
     def rotate(self, turns):
         self.turns = (self.turns + turns) % 4
         self.queue_draw()
+        self.emit("edited")
+
+    def mark_saved(self, turns):
+        """The file was turned too (or, with the opposite number, was not after all)."""
+        self.saved_turns = (self.saved_turns + turns) % 4
         self.emit("edited")
 
     def start_crop(self):

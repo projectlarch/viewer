@@ -1,12 +1,13 @@
 """The window: a title bar with the menu, the photo or video, and the controls over it."""
 
-import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import PurePath
 
 from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, Gly, GlyGtk4, Gtk
 
 from .folder import adjacent_media
 from .image_view import ImageView, render_edited
+from .rotate_file import CannotRotate, rotate_file
 
 HIDE_AFTER = 2500  # ms without mouse movement
 SKIP = 10 * 1_000_000  # µs
@@ -37,6 +38,10 @@ def encode(texture, crop, turns, kind):
     return data
 
 
+# One at a time and in order, for all windows. Python finishes them before it exits.
+writer = ThreadPoolExecutor(max_workers=1)
+
+
 class ViewerWindow(Adw.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title="Viewer", default_width=960, default_height=640,
@@ -44,6 +49,7 @@ class ViewerWindow(Adw.ApplicationWindow):
         self.file = None
         self._last_file = None  # like file, but kept when it could not be opened
         self._name = ""
+        self._can_rotate = True
         self._cancellable = Gio.Cancellable()
         self._stream = None
         self._seek_target = 0
@@ -85,22 +91,25 @@ class ViewerWindow(Adw.ApplicationWindow):
         self.stack.add_named(self.picture, "video")
 
         # One group of buttons is visible at a time.
-        self.play_button = self._button("media-playback-start-symbolic", "Play", self.toggle_play)
+        self.play_button = self._button("viewer-play-symbolic", "Play", self.toggle_play)
         self.video_controls = self._group(
             self._button("viewer-back-10-symbolic", "Back 10 Seconds",
                          lambda: self.skip(-SKIP)),
             self.play_button,
             self._button("viewer-forward-10-symbolic", "Forward 10 Seconds",
                          lambda: self.skip(SKIP)))
-        self.save_button = self._button("document-save-symbolic", "Save As", self.save)
+        self.save_button = self._button("viewer-save-symbolic", "Save As", self.save)
+        self.rotate_buttons = (
+            self._button("viewer-rotate-left-symbolic", "Rotate Left", lambda: self.rotate(-1)),
+            self._button("viewer-rotate-right-symbolic", "Rotate Right", lambda: self.rotate(1)))
         self.image_controls = self._group(
-            self._button("object-rotate-left-symbolic", "Rotate Left", lambda: self.rotate(-1)),
+            self.rotate_buttons[0],
             self._button("viewer-crop-symbolic", "Crop", self.start_crop),
-            self._button("object-rotate-right-symbolic", "Rotate Right", lambda: self.rotate(1)),
+            self.rotate_buttons[1],
             self.save_button)
         self.crop_controls = self._group(
-            self._button("window-close-symbolic", "Cancel", self.cancel_crop),
-            self._button("object-select-symbolic", "Apply Crop", self.apply_crop))
+            self._button("viewer-cancel-symbolic", "Cancel", self.cancel_crop),
+            self._button("viewer-apply-symbolic", "Apply Crop", self.apply_crop))
 
         controls = Gtk.Box()
         for css_class in ("osd", "toolbar", "viewer-controls"):
@@ -191,6 +200,8 @@ class ViewerWindow(Adw.ApplicationWindow):
         self.video_controls.set_visible(mode == "video")
         self.image_controls.set_visible(mode == "image")
         self.crop_controls.set_visible(mode == "crop")
+        for button in self.rotate_buttons:
+            button.set_visible(self._can_rotate)
         self.save_button.set_visible(self.image_view.is_edited)
         if mode in ("video", "crop"):  # the white crop frame needs a dark background
             self.stack.add_css_class("dark-backdrop")
@@ -279,6 +290,7 @@ class ViewerWindow(Adw.ApplicationWindow):
         self._name = info.get_display_name()
         self.set_title(self._name)
         content_type = info.get_content_type() or ""
+        self._can_rotate = content_type != "image/gif"  # has no orientation tag
         if content_type.startswith("video/"):
             self._open_video(file)
         elif content_type.startswith("image/"):
@@ -355,7 +367,27 @@ class ViewerWindow(Adw.ApplicationWindow):
         return GLib.SOURCE_REMOVE
 
     def rotate(self, turns):
-        self.image_view.rotate(turns)
+        """Turn the photo and its file."""
+        view, texture, file = self.image_view, self.image_view.texture, self.file
+        if texture is None or not self._can_rotate:
+            return  # another file is loading, or a GIF
+        view.mark_saved(turns)
+        view.rotate(turns)
+        cancellable = self._cancellable  # cancelled when another file is opened
+
+        def work():
+            try:
+                rotate_file(file, turns % 4)
+            except (CannotRotate, GLib.Error) as error:
+                message = error.message if isinstance(error, GLib.Error) else str(error)
+                GLib.idle_add(failed, message)
+
+        def failed(message):
+            if not cancellable.is_cancelled():
+                view.mark_saved(-turns)  # offers Save As
+            self._toast(f"Rotation not saved: {message}")
+
+        writer.submit(work)
 
     def start_crop(self):
         self.image_view.start_crop()
@@ -406,7 +438,7 @@ class ViewerWindow(Adw.ApplicationWindow):
                 message = f"Could not save: {error.message}"
             GLib.idle_add(self._toast, message)
 
-        threading.Thread(target=work).start()
+        writer.submit(work)
 
     def _toast(self, message):
         self.toasts.add_toast(Adw.Toast(title=message, use_markup=False))
@@ -430,7 +462,7 @@ class ViewerWindow(Adw.ApplicationWindow):
             return
         playing = stream.get_playing()
         self.play_button.set_icon_name(
-            "media-playback-pause-symbolic" if playing else "media-playback-start-symbolic")
+            "viewer-pause-symbolic" if playing else "viewer-play-symbolic")
         self.play_button.set_tooltip_text("Pause" if playing else "Play")
         self._update_inhibit()
         if stream.get_ended():
