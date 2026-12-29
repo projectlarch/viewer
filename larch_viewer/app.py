@@ -15,31 +15,15 @@ gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
 from . import APP_ID, VERSION  # noqa: E402
+from .folder import first_media  # noqa: E402
 from .window import ViewerWindow  # noqa: E402
 
 CSS = """
 .viewer-controls { border-radius: 99px; padding: 6px; }
+.video-controls button { -gtk-icon-size: 24px; }  /* the 10 is unreadable at 16px */
 .viewer-content { background: var(--view-bg-color); }
 .viewer-content.dark-backdrop { background: black; }
 """
-
-
-def first_media(folder):
-    """The first photo or video in the folder, in the order Files shows names; or None."""
-    names = []
-    try:
-        for info in folder.enumerate_children(
-                "standard::name,standard::display-name,standard::is-hidden,"
-                "standard::type,standard::fast-content-type",
-                Gio.FileQueryInfoFlags.NONE, None):
-            content_type = info.get_attribute_string("standard::fast-content-type") or ""
-            if (info.get_file_type() == Gio.FileType.REGULAR and not info.get_is_hidden()
-                    and content_type.startswith(("image/", "video/"))):
-                key = GLib.utf8_collate_key_for_filename(info.get_display_name(), -1)
-                names.append((key, info.get_name()))
-    except GLib.Error:
-        return None  # no such folder
-    return folder.get_child(min(names)[1]) if names else None
 
 
 def pictures_folder():

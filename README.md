@@ -7,7 +7,8 @@ A minimal photo viewer and video player for GNOME on Larch OS (GTK 4, libadwaita
 * The controls over the content hide after 2.5 seconds without mouse movement.
   **Videos:** back 10 s, play/pause, forward 10 s. **Photos:** rotate left, rotate right, crop,
   and Save As once there is something to save. The original changes only if you save over it.
-* Keys: Space, Left, Right (videos); Ctrl+R, Ctrl+Shift+R, Ctrl+S (photos);
+* Keys: Left, Right (previous or next photo or video in the folder, by name);
+  Space, Ctrl+Left, Ctrl+Right (videos); Ctrl+R, Ctrl+Shift+R, Ctrl+S (photos);
   Enter, Escape (crop); Ctrl+O, Ctrl+W.
 
 Saved copies do not keep the photo's metadata (EXIF).

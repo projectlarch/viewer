@@ -5,6 +5,7 @@ from pathlib import PurePath
 
 from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, Gly, GlyGtk4, Gtk
 
+from .folder import adjacent_media
 from .image_view import ImageView, render_edited
 
 HIDE_AFTER = 2500  # ms without mouse movement
@@ -41,6 +42,7 @@ class ViewerWindow(Adw.ApplicationWindow):
         super().__init__(application=app, title="Viewer", default_width=960, default_height=640,
                          width_request=360, height_request=294)
         self.file = None
+        self._last_file = None  # like file, but kept when it could not be opened
         self._name = ""
         self._cancellable = Gio.Cancellable()
         self._stream = None
@@ -85,11 +87,12 @@ class ViewerWindow(Adw.ApplicationWindow):
         # One group of buttons is visible at a time.
         self.play_button = self._button("media-playback-start-symbolic", "Play", self.toggle_play)
         self.video_controls = self._group(
-            self._button("media-seek-backward-symbolic", "Back 10 Seconds",
+            self._button("viewer-back-10-symbolic", "Back 10 Seconds",
                          lambda: self.skip(-SKIP)),
             self.play_button,
-            self._button("media-seek-forward-symbolic", "Forward 10 Seconds",
+            self._button("viewer-forward-10-symbolic", "Forward 10 Seconds",
                          lambda: self.skip(SKIP)))
+        self.video_controls.add_css_class("video-controls")
         self.save_button = self._button("document-save-symbolic", "Save As", self.save)
         self.image_controls = self._group(
             self._button("object-rotate-left-symbolic", "Rotate Left", lambda: self.rotate(-1)),
@@ -154,8 +157,10 @@ class ViewerWindow(Adw.ApplicationWindow):
         controller = Gtk.ShortcutController()
         for keys, mode, callback in (
             ("space", "video", self.toggle_play),
-            ("Left", "video", lambda: self.skip(-SKIP)),
-            ("Right", "video", lambda: self.skip(SKIP)),
+            ("Left", None, lambda: self.open_adjacent(-1)),
+            ("Right", None, lambda: self.open_adjacent(1)),
+            ("<Control>Left", "video", lambda: self.skip(-SKIP)),
+            ("<Control>Right", "video", lambda: self.skip(SKIP)),
             ("<Control><Shift>r", "image", lambda: self.rotate(-1)),
             ("<Control>r", "image", lambda: self.rotate(1)),
             ("<Control>s", "image", self.save),
@@ -251,12 +256,20 @@ class ViewerWindow(Adw.ApplicationWindow):
 
     def open_file(self, file):
         self._clear()
-        self.file = file
+        self.file = self._last_file = file
         self._name = file.get_basename() or ""
         self.set_title(self._name)
         file.query_info_async(
             "standard::content-type,standard::display-name", Gio.FileQueryInfoFlags.NONE,
             GLib.PRIORITY_DEFAULT, self._cancellable, self._on_info)
+
+    def open_adjacent(self, step):
+        """Open the next (1) or previous (-1) photo or video in the folder."""
+        if self._last_file is None or self.mode == "crop":
+            return
+        file = adjacent_media(self._last_file, step)
+        if file:
+            self.open_file(file)
 
     def _on_info(self, file, result):
         try:
@@ -426,6 +439,8 @@ class ViewerWindow(Adw.ApplicationWindow):
 
     def toggle_play(self):
         stream = self._stream
+        if stream is None:
+            return  # another file is loading
         if stream.get_playing():
             stream.pause()
             return
@@ -435,7 +450,7 @@ class ViewerWindow(Adw.ApplicationWindow):
 
     def skip(self, offset):
         stream = self._stream
-        if not stream.is_seekable():
+        if stream is None or not stream.is_seekable():
             return
         # While a seek runs the position is still the old one: quick presses add up.
         start = self._seek_target if stream.is_seeking() else stream.get_timestamp()
