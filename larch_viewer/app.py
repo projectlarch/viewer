@@ -48,6 +48,7 @@ class ViewerApplication(Adw.Application):
         about = Gio.SimpleAction.new("about", None)
         about.connect("activate", self._on_about)
         self.add_action(about)
+        self.set_accels_for_action("win.print", ["<Control>p"])
 
     def do_activate(self):
         """Started from the launcher, without a file."""

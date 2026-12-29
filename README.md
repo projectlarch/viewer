@@ -10,15 +10,16 @@ A minimal photo viewer and video player for GNOME on Larch OS (GTK 4, libadwaita
   where possible: no quality is lost and the metadata stays. (BMP and most AVIF files are encoded
   again; other files that cannot be turned offer Save As. GIFs have no rotate buttons.)
   A crop changes the original only if you save over it.
+* Print, in the menu, puts the photo on one page as you see it, with any crop.
 * Keys: Left, Right (previous or next photo or video in the folder, by name);
-  Space, Ctrl+Left, Ctrl+Right (videos); Ctrl+R, Ctrl+Shift+R, Ctrl+S (photos);
+  Space, Ctrl+Left, Ctrl+Right (videos); Ctrl+R, Ctrl+Shift+R, Ctrl+S, Ctrl+P (photos);
   Enter, Escape (crop); Ctrl+O, Ctrl+W.
 
 Copies made with Save As do not keep the photo's metadata (EXIF).
 
 ## Requirements
 
-Python 3 with PyGObject, GTK 4 with its GStreamer media backend, libadwaita, and glycin 2
+Python 3 with PyGObject and pycairo, GTK 4 with its GStreamer media backend, libadwaita, and glycin 2
 (`Gly`, `GlyGtk4`). Larch OS has all of them.
 
 ## Run

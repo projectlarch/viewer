@@ -7,6 +7,7 @@ from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, Gly, GlyGtk4, Gtk
 
 from .folder import adjacent_media
 from .image_view import ImageView, render_edited
+from .print_photo import print_operation
 from .rotate_file import CannotRotate, rotate_file
 
 HIDE_AFTER = 2500  # ms without mouse movement
@@ -66,7 +67,14 @@ class ViewerWindow(Adw.ApplicationWindow):
     # --- interface
 
     def _build(self):
+        self.print_action = Gio.SimpleAction.new("print", None)
+        self.print_action.connect("activate", lambda *_: self.print_photo())
+        self.add_action(self.print_action)
+
         menu = Gio.Menu()
+        print_item = Gio.MenuItem.new("Print…", "win.print")
+        print_item.set_attribute_value("hidden-when", GLib.Variant("s", "action-disabled"))
+        menu.append_item(print_item)
         menu.append("About Viewer", "app.about")
         header = Adw.HeaderBar(show_title=False)
         header.pack_end(Gtk.MenuButton(
@@ -203,6 +211,7 @@ class ViewerWindow(Adw.ApplicationWindow):
         for button in self.rotate_buttons:
             button.set_visible(self._can_rotate)
         self.save_button.set_visible(self.image_view.is_edited)
+        self.print_action.set_enabled(mode == "image" and self.image_view.texture is not None)
         if mode in ("video", "crop"):  # the white crop frame needs a dark background
             self.stack.add_css_class("dark-backdrop")
         else:
@@ -439,6 +448,23 @@ class ViewerWindow(Adw.ApplicationWindow):
             GLib.idle_add(self._toast, message)
 
         writer.submit(work)
+
+    def print_photo(self):
+        view = self.image_view
+        operation = print_operation(view.texture, view.crop, view.turns, self._name)
+
+        def done(operation, result):
+            if result == Gtk.PrintOperationResult.ERROR:
+                try:
+                    operation.get_error()  # raises it
+                except GLib.Error as error:
+                    self._toast(f"Could not print: {error.message}")
+
+        operation.connect("done", done)
+        try:
+            operation.run(Gtk.PrintOperationAction.PRINT_DIALOG, self)
+        except GLib.Error:
+            pass  # "done" has reported it
 
     def _toast(self, message):
         self.toasts.add_toast(Adw.Toast(title=message, use_markup=False))
