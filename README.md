@@ -5,7 +5,7 @@ A minimal photo viewer and video player for GNOME on Larch OS (GTK 4, libadwaita
 * Opened from the launcher, it shows the first photo or video in the Pictures folder
   (top level only, by name). Files opened from the file manager each get a window.
 * The controls over the content hide after 2.5 seconds without mouse movement.
-  **Videos:** back 10 s, play/pause, forward 10 s. **Photos:** rotate left, rotate right, crop,
+  **Videos:** back 10 s, play/pause, forward 10 s. **Photos:** rotate left, crop, rotate right,
   and Save As once there is something to save. The original changes only if you save over it.
 * Keys: Left, Right (previous or next photo or video in the folder, by name);
   Space, Ctrl+Left, Ctrl+Right (videos); Ctrl+R, Ctrl+Shift+R, Ctrl+S (photos);

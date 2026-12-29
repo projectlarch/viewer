@@ -92,12 +92,11 @@ class ViewerWindow(Adw.ApplicationWindow):
             self.play_button,
             self._button("viewer-forward-10-symbolic", "Forward 10 Seconds",
                          lambda: self.skip(SKIP)))
-        self.video_controls.add_css_class("video-controls")
         self.save_button = self._button("document-save-symbolic", "Save As", self.save)
         self.image_controls = self._group(
             self._button("object-rotate-left-symbolic", "Rotate Left", lambda: self.rotate(-1)),
-            self._button("object-rotate-right-symbolic", "Rotate Right", lambda: self.rotate(1)),
             self._button("viewer-crop-symbolic", "Crop", self.start_crop),
+            self._button("object-rotate-right-symbolic", "Rotate Right", lambda: self.rotate(1)),
             self.save_button)
         self.crop_controls = self._group(
             self._button("window-close-symbolic", "Cancel", self.cancel_crop),

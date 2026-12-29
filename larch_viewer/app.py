@@ -20,7 +20,7 @@ from .window import ViewerWindow  # noqa: E402
 
 CSS = """
 .viewer-controls { border-radius: 99px; padding: 6px; }
-.video-controls button { -gtk-icon-size: 24px; }  /* the 10 is unreadable at 16px */
+.viewer-controls button { -gtk-icon-size: 24px; }  /* the 10 is unreadable at 16px */
 .viewer-content { background: var(--view-bg-color); }
 .viewer-content.dark-backdrop { background: black; }
 """
