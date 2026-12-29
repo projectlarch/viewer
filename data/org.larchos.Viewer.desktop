@@ -7,6 +7,6 @@ Icon=org.larchos.Viewer
 Terminal=false
 Categories=Graphics;Viewer;GTK;
 Keywords=photo;picture;image;video;movie;player;
-MimeType=image/jpeg;image/png;image/gif;image/webp;image/avif;image/heif;image/jxl;image/svg+xml;image/tiff;image/bmp;video/mp4;video/x-matroska;video/webm;video/quicktime;video/mpeg;video/x-msvideo;video/ogg;video/3gpp;video/mp2t;
+MimeType=image/jpeg;image/png;image/gif;image/webp;image/avif;image/heif;image/jxl;image/svg+xml;image/tiff;image/bmp;video/mp4;video/x-matroska;video/webm;video/quicktime;video/mpeg;video/x-msvideo;video/ogg;video/x-ogm+ogg;video/3gpp;video/mp2t;
 StartupNotify=true
 StartupWMClass=org.larchos.Viewer

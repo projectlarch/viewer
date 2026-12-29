@@ -41,7 +41,8 @@ find "$app" -name __pycache__ -prune -exec rm -rf {} +
 install -m 755 packaging/AppRun "$app/AppRun"
 install -m 644 "data/$id.desktop" "$app/usr/share/applications/"
 install -m 644 "larch_viewer/icons/hicolor/scalable/apps/$id.svg" "$app/$icons/"
-ln -s "usr/share/applications/$id.desktop" "$app/$id.desktop"
+# a real file, not a link: Sawmill 0.4.1 does not follow it and would lose the file types
+install -m 644 "data/$id.desktop" "$app/"
 ln -s "$icons/$id.svg" "$app/$id.svg"
 ln -s "$id.svg" "$app/.DirIcon"
 
